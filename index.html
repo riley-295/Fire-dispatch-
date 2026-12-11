@@ -5,100 +5,83 @@
 <meta name="theme-color" content="#101820"><meta name="description" content="Private fire dispatch radio training simulator">
 <link rel="manifest" href="manifest.webmanifest">
 <title>AI Fire Dispatch</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root{color-scheme:dark;--bg:#0b1117;--panel:#131e28;--line:#263746;--muted:#9aabb8;--green:#31c46c;--amber:#e7b34d;--red:#e35d5d}
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101b25,#080d12 65%);font:16px system-ui,-apple-system,sans-serif;color:#edf3f7;min-height:100vh}
-header{padding:20px 18px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}
-.brand{font-weight:800;letter-spacing:.08em;font-size:15px}.sub{color:var(--muted);font-size:11px;letter-spacing:.12em;margin-top:3px}
-.pill{border:1px solid #725d2f;color:#f2c76c;padding:6px 9px;border-radius:20px;font-size:10px;letter-spacing:.1em}
-main{max-width:760px;margin:auto;padding:16px;display:grid;gap:14px}
-.panel{background:rgba(19,30,40,.96);border:1px solid var(--line);border-radius:14px;padding:15px}
-.row{display:flex;justify-content:space-between;align-items:center;gap:12px}.label{font-size:11px;color:var(--muted);letter-spacing:.13em;text-transform:uppercase}
-.status{font-weight:750;font-size:14px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:8px;box-shadow:0 0 10px #31c46c88}
-.clock{font-variant-numeric:tabular-nums;color:#c3d0d9;font-size:13px}
-#log{height:300px;overflow:auto;display:flex;flex-direction:column;gap:10px;margin-top:14px}
-.msg{border-left:3px solid #4e6475;padding:8px 10px;background:#0d151d;border-radius:0 8px 8px 0;font-size:14px;line-height:1.45}
-.msg.dispatch{border-color:var(--amber)}.msg.you{border-color:var(--green)}.msg.system{border-color:#607b91;color:#aab9c4;font-size:12px}
-.who{font-size:10px;color:#a8bac7;letter-spacing:.12em;margin-bottom:4px}
-.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-button,select{font:inherit;color:#edf3f7;background:#1b2a36;border:1px solid #354b5c;border-radius:10px;padding:12px}
-button{cursor:pointer;font-weight:700}button:disabled{opacity:.45;cursor:not-allowed}
-.primary{background:#17472d;border-color:#2c8d51}.danger{background:#482327;border-color:#84434a}
-#ptt{width:100%;height:104px;border-radius:14px;background:#183d2a;border:2px solid #2c9a56;font-size:17px;letter-spacing:.08em;touch-action:none;user-select:none}
-#ptt.transmitting{background:#146a36;border-color:#53ed87;box-shadow:0 0 24px #31c46c55}
-.hint{color:var(--muted);font-size:12px;line-height:1.5;text-align:center;margin:8px 0 0}
-input[type=range]{width:100%}
-footer{text-align:center;color:#8294a2;font-size:11px;padding:0 14px 24px}
-@media(min-width:650px){main{padding:24px}.controls{grid-template-columns:repeat(3,1fr)}}
-</style>
-</head>
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101b25,#080d12 65%);font:15px system-ui,-apple-system,sans-serif;color:#edf3f7;min-height:100vh}
+header{padding:18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-weight:800;letter-spacing:.08em;font-size:15px}.sub{color:var(--muted);font-size:11px;letter-spacing:.12em;margin-top:3px}.pill{border:1px solid #725d2f;color:#f2c76c;padding:6px 9px;border-radius:20px;font-size:10px;letter-spacing:.1em}
+main{max-width:980px;margin:auto;padding:15px;display:grid;gap:13px}.panel{background:rgba(19,30,40,.97);border:1px solid var(--line);border-radius:14px;padding:14px}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.label{font-size:11px;color:var(--muted);letter-spacing:.13em;text-transform:uppercase}.muted{color:var(--muted);font-size:12px;line-height:1.5}
+button,select,input{font:inherit;color:#edf3f7;background:#1b2a36;border:1px solid #354b5c;border-radius:9px;padding:10px}button{cursor:pointer;font-weight:700}button:disabled{opacity:.45}.primary{background:#17472d;border-color:#2c8d51}.danger{background:#482327;border-color:#84434a}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.tab{padding:11px 5px;font-size:12px}.tab.active{background:#24533a;border-color:#3b9c62}.view{display:none}.view.active{display:block}
+#map{height:360px;border-radius:10px;overflow:hidden;background:#d9e0e2}.mapnote{margin-top:8px}.leaflet-container{font:12px system-ui}.unit-pin{border-radius:20px;padding:4px 7px;color:#fff;background:#1d5939;border:2px solid white;font-weight:800;white-space:nowrap;box-shadow:0 1px 5px #0008}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px 7px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:10px;letter-spacing:.1em}.avail{color:#62db91}.busy{color:#f1c46a}.statusdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:6px}
+#log{height:210px;overflow:auto;display:flex;flex-direction:column;gap:9px;margin-top:12px}.msg{border-left:3px solid #4e6475;padding:8px 10px;background:#0d151d;border-radius:0 8px 8px 0;font-size:13px;line-height:1.45}.msg.dispatch{border-color:var(--amber)}.msg.you{border-color:var(--green)}.msg.system{border-color:#607b91;color:#aab9c4;font-size:12px}.who{font-size:10px;color:#a8bac7;letter-spacing:.1em;margin-bottom:4px}
+#ptt{width:100%;height:82px;background:#183d2a;border:2px solid #2c9a56;font-size:16px;letter-spacing:.08em;touch-action:none;user-select:none}#ptt.transmitting{background:#146a36;border-color:#53ed87;box-shadow:0 0 24px #31c46c55}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}.report{border:1px solid var(--line);background:#0d151d;border-radius:10px;padding:12px;margin-top:9px}.report h3{font-size:13px;margin:0 0 6px}.report p{font-size:12px;line-height:1.5;color:#d2dce3;margin:5px 0}.report small{color:var(--muted)}
+.overlay{position:fixed;inset:0;background:#050a0eeF;z-index:2000;display:grid;place-items:center;padding:20px}.dialog{width:min(430px,100%);background:#14212c;border:1px solid #3b5263;border-radius:16px;padding:22px;box-shadow:0 15px 60px #0009}.dialog h1{font-size:20px;margin:0 0 7px}.field{display:grid;gap:6px;margin-top:14px}.field input,.field select{width:100%}.hint{text-align:center;color:var(--muted);font-size:11px;line-height:1.5;margin:9px 0 0}footer{text-align:center;color:#8294a2;font-size:11px;padding:0 14px 24px}
+@media(min-width:700px){main{padding:22px}.dashboard{display:grid;grid-template-columns:1.15fr .85fr;gap:13px}.dashboard>.panel{min-width:0}#map{height:440px}.controls{grid-template-columns:repeat(3,1fr)}}
+</style></head>
 <body>
-<header><div><div class="brand">AI FIRE DISPATCH</div><div class="sub">RADIO TRAINING SIMULATOR</div></div><div class="pill">SIMULATION ONLY</div></header>
+<header><div><div class="brand">AI FIRE DISPATCH</div><div class="sub">WEST WARWICK RADIO TRAINING</div></div><div class="pill">SIMULATION ONLY</div></header>
 <main>
-<section class="panel">
- <div class="row"><div><div class="label">Radio status</div><div class="status" style="margin-top:7px"><span class="dot"></span><span id="status">STANDBY</span></div></div><div class="clock" id="clock">00:00:00</div></div>
- <div style="margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
-  <div><label class="label" for="unit">Your first unit</label><select id="unit" style="width:100%;margin-top:7px"><option>Engine 1</option><option>Engine 2</option><option>Rescue 1</option><option>Ladder 1</option><option>Command 1</option></select></div>
-  <div><label class="label" for="unit2">Your second unit</label><select id="unit2" style="width:100%;margin-top:7px"><option value="">None</option><option>Engine 1</option><option>Engine 2</option><option>Rescue 1</option><option>Ladder 1</option><option>Command 1</option></select></div>
- </div><p class="hint">Choose the two units you are operating. The second unit is optional.</p>
+<section class="panel"><div class="row"><div><div class="label">Logged in as</div><div id="identity" style="font-weight:750;margin-top:4px">Not signed in</div></div><button id="editProfile">EDIT PROFILE</button></div></section>
+<nav class="tabs"><button class="tab active" data-tab="mapView">UNIT MAP</button><button class="tab" data-tab="availabilityView">AVAILABILITY</button><button class="tab" data-tab="reportsView">INCIDENT REPORTS</button></nav>
+<section id="mapView" class="view active">
+ <div class="panel"><div class="row"><div class="label">West Warwick, Rhode Island</div><button id="refreshMap">REFRESH POSITIONS</button></div><div id="map" style="margin-top:10px"></div><p class="muted mapnote">Truck markers are randomly assigned simulated positions around West Warwick. They do not represent real apparatus or live GPS locations.</p></div>
 </section>
-<section class="panel"><div class="row"><div class="label">Radio traffic</div><button id="clear" style="padding:7px 10px;font-size:11px">CLEAR LOG</button></div><div id="log" aria-live="polite"></div></section>
-<section class="panel">
- <div class="label" style="margin-bottom:10px">Push to transmit</div>
- <button id="ptt">HOLD TO TALK</button>
- <p class="hint" id="micHint">Press and hold to transmit. Allow microphone access when prompted.</p>
- <div class="controls" style="margin-top:14px">
-  <button class="primary" id="next">GENERATE RANDOM CALL</button>
-  <button id="repeat">REPEAT LAST</button>
-  <button id="sound">ENABLE AUDIO</button>
- </div>
-</section>
-<section class="panel">
- <div class="row"><label class="label" for="rate">Dispatch voice speed</label><span id="rateValue" class="clock">0.92×</span></div>
- <input id="rate" type="range" min=".75" max="1.15" step=".05" value=".92">
- <p class="hint">Voice uses your device's built-in speech services. Speech recognition availability depends on your browser.</p>
-</section>
-</main>
-<footer>For fictional practice only. Not connected to emergency services. Never use this app to report a real emergency.</footer>
+<section id="availabilityView" class="view"><div class="panel"><div class="row"><div class="label">Apparatus availability</div><button id="resetUnits">RESET STATUS</button></div><div style="overflow:auto;margin-top:8px"><table><thead><tr><th>UNIT</th><th>CREW OFFICER</th><th>STATUS</th><th>LOCATION</th></tr></thead><tbody id="unitRows"></tbody></table></div><p class="muted">Crew names and status are fictional and generated for this training session.</p></div></section>
+<section id="reportsView" class="view"><div class="panel"><div class="row"><div class="label">Generated incident reports</div><button id="clearReports">CLEAR</button></div><p class="muted">Reports are automatically written for calls assigned to your unit and the other simulated trucks.</p><div id="reports"><p class="muted">No reports yet. Generate a call to begin.</p></div></div></section>
+<div class="dashboard">
+<section class="panel"><div class="row"><div><div class="label">Radio status</div><div style="font-weight:750;margin-top:6px"><span class="statusdot"></span><span id="status">STANDBY</span></div></div><div id="clock" class="muted">00:00:00</div></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:13px"><div><label class="label" for="unit">Your first unit</label><select id="unit" style="width:100%;margin-top:6px"><option>Engine 1</option><option>Engine 2</option><option>Rescue 1</option><option>Ladder 1</option><option>Command 1</option></select></div><div><label class="label" for="unit2">Your second unit</label><select id="unit2" style="width:100%;margin-top:6px"><option value="">None</option><option>Engine 1</option><option>Engine 2</option><option>Rescue 1</option><option>Ladder 1</option><option>Command 1</option></select></div></div>
+<div class="label" style="margin-top:15px">Radio traffic</div><div id="log" aria-live="polite"></div></section>
+<section class="panel"><div class="label" style="margin-bottom:9px">Push to transmit</div><button id="ptt">HOLD TO TALK</button><p id="micHint" class="hint">Press and hold to transmit. Allow microphone access when prompted.</p><div class="controls" style="margin-top:12px"><button class="primary" id="next">GENERATE RANDOM CALL</button><button id="repeat">REPEAT LAST</button><button id="sound">ENABLE AUDIO</button></div><div class="row" style="margin-top:16px"><label class="label" for="rate">Dispatch voice speed</label><span id="rateValue" class="muted">0.92×</span></div><input id="rate" type="range" min=".75" max="1.15" step=".05" value=".92" style="width:100%"><p class="hint">Speech recognition and voice depend on your browser and device.</p></section>
+</div></main>
+<footer>Fictional training only. Not connected to emergency services. Never use this app to report a real emergency.</footer>
+<div class="overlay" id="login"><form class="dialog" id="profileForm"><h1>Personnel sign-in</h1><p class="muted">Enter your name and rank to start this training session.</p><div class="field"><label class="label" for="rank">RANK</label><select id="rank" required><option value="">Select rank</option><option>Firefighter</option><option>Firefighter/EMT</option><option>Lieutenant</option><option>Captain</option><option>Deputy Chief</option><option>Chief</option></select></div><div class="field"><label class="label" for="name">NAME</label><input id="name" maxlength="32" autocomplete="name" placeholder="Enter your name" required></div><button class="primary" type="submit" style="width:100%;margin-top:18px">ENTER DISPATCH</button><p class="hint">Use a fictional name if you prefer. This profile is stored only in this browser.</p></form></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-const $=id=>document.getElementById(id), log=$('log');let lastDispatch='',audioOn=false,recognition=null,recording=false;
-const calls=[
-'Engine 1, Rescue 1. Respond to 48 Providence Street for an automatic fire alarm. Caller reports no visible smoke. Investigate and advise.',
-'Engine 1. Respond to 1200 Main Street for a reported motor vehicle collision. Two vehicles involved. Caller reports one person complaining of pain. Police notified.',
-'Engine 2, Ladder 1. Respond to 16 Cedar Avenue for a reported smoke condition in a residence. Occupants are evacuating. Investigate on arrival.',
-'Rescue 1. Respond to 75 Washington Street for a medical assist. Caller reports an adult feeling faint. No further information available.',
-'Engine 1. Respond to 9 Maplewood Drive for a reported carbon monoxide alarm sounding. Occupants are outside. Investigate and advise.',
-'Engine 2. Respond to 220 Cowesett Avenue for a reported vehicle fire. Caller reports smoke coming from the engine compartment. Police notified.',
-'Engine 1, Rescue 1. Respond to 31 Highland Street for a reported person unable to exit an elevator. Building management is responding.',
-'Engine 1. Respond to 6 Orchard Lane for a reported odor of natural gas inside the residence. Occupants are evacuating. Utility company notified.'
+const $=id=>document.getElementById(id), log=$('log');let lastDispatch='',audioOn=false,recognition=null,recording=false,map=null,markers={},reports=[],profile={name:'',rank:''};
+const unitNames=['Engine 1','Engine 2','Rescue 1','Ladder 1','Command 1'];
+const firstNames=['Alex','Jordan','Casey','Morgan','Taylor','Cameron','Drew','Jamie','Riley','Avery','Logan','Parker','Quinn','Reese','Sam','Dylan'];
+const lastNames=['Bennett','Collins','Murphy','Hayes','Foster','Reed','Brooks','Sullivan','Carter','Miller','Perry','Davis','Turner','Ward'];
+const places=['Main Street','Providence Street','Washington Street','Cedar Avenue','Cowesett Avenue','Highland Street','Maplewood Drive','Orchard Lane','Quaker Lane','Wakefield Street','Greenwich Avenue','Tiogue Avenue'];
+const incidents=[
+{type:'automatic fire alarm',address:'48 Providence Street',detail:'Alarm sounding on the first floor; no smoke visible from the exterior.',action:'Crew investigated the alarm panel and checked the reported area. No active fire condition was found.'},
+{type:'motor vehicle collision',address:'1200 Main Street',detail:'Two vehicles involved; one occupant reports pain. Police notified.',action:'Crew assessed the scene, checked involved occupants, and coordinated with arriving police.'},
+{type:'smoke investigation',address:'16 Cedar Avenue',detail:'Caller reports a smoke odor inside a residence; occupants are outside.',action:'Crew investigated the reported area and found no extension of fire. The building was checked.'},
+{type:'medical assist',address:'75 Washington Street',detail:'Adult feeling faint; caller requests assistance.',action:'Crew assisted the patient and coordinated care with the responding medical unit.'},
+{type:'carbon monoxide alarm',address:'9 Maplewood Drive',detail:'CO alarm sounding; occupants report being outside.',action:'Crew checked the reported alarm condition and confirmed the occupants remained outside during the investigation.'},
+{type:'vehicle fire',address:'220 Cowesett Avenue',detail:'Caller reports smoke from a vehicle near the engine compartment.',action:'Crew assessed the vehicle and controlled the reported hazard. Scene conditions were monitored.'},
+{type:'elevator entrapment',address:'31 Highland Street',detail:'Building staff report occupants unable to exit an elevator.',action:'Crew made contact with building staff and assisted with the simulated elevator incident.'},
+{type:'gas odor investigation',address:'6 Orchard Lane',detail:'Caller reports an unusual gas odor inside; occupants have evacuated.',action:'Crew investigated from a safe location and coordinated with the utility notification.'}
 ];
+let units=unitNames.map((unit,i)=>({unit,officer:randomName(),status:'Available',location:randomPlace(),lat:41.700+Math.random()*.018-.009,lng:-71.518+Math.random()*.022-.011}));
+function randomName(){return firstNames[Math.floor(Math.random()*firstNames.length)]+' '+lastNames[Math.floor(Math.random()*lastNames.length)]}
+function randomPlace(){return places[Math.floor(Math.random()*places.length)]}
 function stamp(){return new Date().toLocaleTimeString([], {hour12:false})}
 function activeUnits(){const a=$('unit').value,b=$('unit2').value;return b&&b!==a?a+' and '+b:a}
-function add(who,msg,type=''){const d=document.createElement('div');d.className='msg '+type;const n=document.createElement('div');n.className='who';n.textContent=stamp()+'  /  '+who;const t=document.createElement('div');t.textContent=msg;d.append(n,t);log.append(d);log.scrollTop=log.scrollHeight}
-function speak(text){if(!audioOn||!('speechSynthesis'in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=Number($('rate').value);u.pitch=.82;u.volume=1;speechSynthesis.speak(u)}
+function add(who,msg,type=''){const d=document.createElement('div');d.className='msg '+type;const n=document.createElement('div');n.className='who';n.textContent=stamp()+' / '+who;const t=document.createElement('div');t.textContent=msg;d.append(n,t);log.append(d);log.scrollTop=log.scrollHeight}
+function speak(text){if(!audioOn||!('speechSynthesis'in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=Number($('rate').value);u.pitch=.82;speechSynthesis.speak(u)}
 function dispatch(text){lastDispatch=text;add('WEST WARWICK DISPATCH',text,'dispatch');speak(text)}
-function newCall(){const c=calls[Math.floor(Math.random()*calls.length)];dispatch(c)}
-function responseTo(text){const s=text.toLowerCase();let answer;
-if(/copy|10-4|received|en route|responding/.test(s))answer=activeUnits()+', copy. Advise on arrival.';
-else if(/on scene|arrived|arrival/.test(s))answer='Copy, '+activeUnits()+'. Dispatch shows you on scene. Advise your conditions.';
-else if(/need.*(engine|rescue|ladder)|request.*(engine|rescue|ladder)|additional/.test(s))answer='Copy, '+activeUnits()+'. Additional resources requested. Stand by for assignment.';
-else if(/fire|smoke|working/.test(s))answer='Copy, '+activeUnits()+'. Your report is acknowledged. Continue with your size-up and advise what resources you need.';
-else if(/transport|hospital/.test(s))answer='Copy. Advise when you are clear and available.';
-else if(/available|back in service|in service/.test(s))answer=activeUnits()+', copy. Returning you to service.';
-else answer='Copy, '+activeUnits()+'. Go ahead with your traffic.';
-dispatch(answer)}
-function startPTT(){if(recording)return;recording=true;$('ptt').classList.add('transmitting');$('ptt').textContent='TRANSMITTING';$('status').textContent='TRANSMITTING';
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(!SR){$('micHint').textContent='Speech recognition is not supported in this browser. Try Safari or Chrome with microphone permission.';return}
-try{recognition=new SR();recognition.lang='en-US';recognition.continuous=false;recognition.interimResults=false;recognition.onresult=e=>{const words=e.results[0][0].transcript;add(activeUnits(),words,'you');$('micHint').textContent='Transmitted: '+words;responseTo(words)};recognition.onerror=e=>{$('micHint').textContent='Microphone: '+e.error+'. Check browser permission.'};recognition.onend=()=>{if(recording)finishPTT()};recognition.start()}catch(e){$('micHint').textContent='Could not start microphone. Check permission and try again.'}
-}
+function makeReport(unit,officer,incident,role){const now=new Date().toLocaleString();const report={id:Date.now()+Math.random(),unit,officer,incident:incident.type,address:incident.address,role,time:now,detail:incident.detail,action:incident.action,author:profile.name||'Training operator'};reports.unshift(report);renderReports();return report}
+function renderReports(){const root=$('reports');root.replaceChildren();if(!reports.length){root.innerHTML='<p class="muted">No reports yet. Generate a call to begin.</p>';return}reports.forEach(r=>{const card=document.createElement('article');card.className='report';const h=document.createElement('h3');h.textContent=r.unit+' — '+r.incident;const meta=document.createElement('small');meta.textContent=r.time+' | Officer: '+r.officer+' | '+r.role;const p1=document.createElement('p');p1.textContent='Location: '+r.address+'. '+r.detail;const p2=document.createElement('p');p2.textContent='Training narrative: '+r.action;card.append(h,meta,p1,p2);root.append(card)})}
+function renderAvailability(){const body=$('unitRows');body.replaceChildren();units.forEach(u=>{const tr=document.createElement('tr');[u.unit,u.officer,u.status,u.location].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===2)td.style.color=u.status==='Available'?'#62db91':'#f1c46a';tr.append(td)});body.append(tr)})}
+function initMap(){if(!window.L){$('map').textContent='Map library did not load. Connect to the internet and refresh.';return}if(!map){map=L.map('map').setView([41.7005,-71.5185],13);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(map)}setTimeout(()=>map.invalidateSize(),150);renderMap()}
+function renderMap(){if(!map)return;units.forEach(u=>{if(markers[u.unit])map.removeLayer(markers[u.unit]);const icon=L.divIcon({className:'',html:'<div class="unit-pin">'+u.unit+'</div>',iconSize:null});markers[u.unit]=L.marker([u.lat,u.lng],{icon}).addTo(map).bindPopup('<b>'+u.unit+'</b><br>'+u.officer+'<br>'+u.status+'<br>Simulated location')})}
+function refreshPositions(){units.forEach(u=>{u.lat=41.700+Math.random()*.018-.009;u.lng=-71.518+Math.random()*.022-.011;u.location=randomPlace()});renderMap();renderAvailability()}
+function setProfile(name,rank){profile={name,rank};$('identity').textContent=rank+' '+name;$('login').style.display='none';add('SYSTEM','Personnel signed in: '+rank+' '+name+'.','system')}
+$('profileForm').addEventListener('submit',e=>{e.preventDefault();const name=$('name').value.trim(),rank=$('rank').value;if(name&&rank){try{localStorage.setItem('wwfd_profile',JSON.stringify({name,rank}))}catch(e){}setProfile(name,rank)}});
+$('editProfile').onclick=()=>{$('login').style.display='grid';$('name').value=profile.name;$('rank').value=profile.rank};
+try{const saved=JSON.parse(localStorage.getItem('wwfd_profile')||'null');if(saved?.name&&saved?.rank){$('name').value=saved.name;$('rank').value=saved.rank;setProfile(saved.name,saved.rank)}}catch(e){}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===b.dataset.tab));if(b.dataset.tab==='mapView')initMap()});
+function newCall(){const incident=incidents[Math.floor(Math.random()*incidents.length)],mine=activeUnits().split(' and '),assigned=[...mine];const others=units.map(u=>u.unit).filter(n=>!mine.includes(n));const extraCount=Math.random()<.65?1:2;for(let i=0;i<extraCount&&others.length;i++){assigned.push(others.splice(Math.floor(Math.random()*others.length),1)[0])}const address=places[Math.floor(Math.random()*places.length)]+' '+(Math.floor(Math.random()*180)+10);incident.address=address;dispatch(assigned.join(', ')+'. Respond to '+address+' for a reported '+incident.type+'. '+incident.detail);assigned.forEach((unitName,i)=>{const u=units.find(x=>x.unit===unitName);if(u){u.status='On scene';u.location=address;if(!mine.includes(unitName))makeReport(unitName,u.officer,incident,'Assigned responding unit');else makeReport(unitName,profile.name+' ('+profile.rank+')',incident,'Your unit')}});units.filter(u=>!assigned.includes(u.unit)).forEach(u=>{if(Math.random()<.28){const otherIncident=incidents[Math.floor(Math.random()*incidents.length)];makeReport(u.unit,u.officer,otherIncident,'Separate simulated call');u.status='On scene';u.location=otherIncident.address}});renderAvailability();renderMap()}
+function responseTo(text){const s=text.toLowerCase();let answer;if(/copy|10-4|received|en route|responding/.test(s))answer=activeUnits()+', copy. Advise on arrival.';else if(/on scene|arrived|arrival/.test(s))answer='Copy, '+activeUnits()+'. Dispatch shows you on scene. Advise your conditions.';else if(/available|back in service|in service/.test(s)){answer=activeUnits()+', copy. Returning you to service.';activeUnits().split(' and ').forEach(n=>{const u=units.find(x=>x.unit===n);if(u){u.status='Available';u.location='Station'}});renderAvailability()}else answer='Copy, '+activeUnits()+'. Go ahead with your traffic.';dispatch(answer)}
+function startPTT(){if(recording)return;recording=true;$('ptt').classList.add('transmitting');$('ptt').textContent='TRANSMITTING';$('status').textContent='TRANSMITTING';const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){$('micHint').textContent='Speech recognition is not supported in this browser. Try a supported browser with microphone permission.';return}try{recognition=new SR();recognition.lang='en-US';recognition.continuous=false;recognition.interimResults=false;recognition.onresult=e=>{const words=e.results[0][0].transcript;add(activeUnits(),words,'you');$('micHint').textContent='Transmitted: '+words;responseTo(words)};recognition.onerror=e=>{$('micHint').textContent='Microphone: '+e.error+'. Check browser permission.'};recognition.onend=()=>{if(recording)finishPTT()};recognition.start()}catch(e){$('micHint').textContent='Could not start microphone. Check permission and try again.'}}
 function finishPTT(){recording=false;$('ptt').classList.remove('transmitting');$('ptt').textContent='HOLD TO TALK';$('status').textContent='STANDBY';if(recognition){const r=recognition;recognition=null;try{r.stop()}catch(e){}}}
 $('ptt').addEventListener('pointerdown',e=>{e.preventDefault();startPTT()});['pointerup','pointerleave','pointercancel'].forEach(ev=>$('ptt').addEventListener(ev,finishPTT));
-$('unit2').addEventListener('change',()=>{if($('unit2').value===$('unit').value){$('unit2').value='';$('micHint').textContent='Choose two different units.'}});$('unit').addEventListener('change',()=>{if($('unit2').value===$('unit').value){$('unit2').value='';$('micHint').textContent='Choose two different units.'}});\n$('next').onclick=newCall;$('repeat').onclick=()=>lastDispatch?dispatch(lastDispatch):add('SYSTEM','No dispatch traffic to repeat.','system');
-$('sound').onclick=()=>{audioOn=!audioOn;$('sound').textContent=audioOn?'MUTE AUDIO':'ENABLE AUDIO';if(audioOn)speak('West Warwick dispatch audio enabled.');};
-$('clear').onclick=()=>log.replaceChildren();$('rate').oninput=()=>$('rateValue').textContent=Number($('rate').value).toFixed(2)+'×';
+['unit','unit2'].forEach(id=>$(id).addEventListener('change',()=>{if($('unit2').value&&$('unit2').value===$('unit').value){$('unit2').value='';$('micHint').textContent='Choose two different units.'}}));
+$('next').onclick=newCall;$('repeat').onclick=()=>lastDispatch?dispatch(lastDispatch):add('SYSTEM','No dispatch traffic to repeat.','system');$('sound').onclick=()=>{audioOn=!audioOn;$('sound').textContent=audioOn?'MUTE AUDIO':'ENABLE AUDIO';if(audioOn)speak('West Warwick dispatch audio enabled.')};$('clearReports').onclick=()=>{reports=[];renderReports()};$('refreshMap').onclick=refreshPositions;$('resetUnits').onclick=()=>{units.forEach(u=>{u.status='Available';u.location='Station'});renderAvailability();renderMap()};$('rate').oninput=()=>$('rateValue').textContent=Number($('rate').value).toFixed(2)+'×';
 let secs=0;setInterval(()=>{secs++;$('clock').textContent=new Date(secs*1000).toISOString().slice(11,19)},1000);
-add('SYSTEM','Radio simulator ready. Enable audio, then generate a call.','system');
-if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
-</script>
-</body></html>
+renderAvailability();renderReports();add('SYSTEM','Radio simulator ready. Sign in, then generate a call.','system');if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
