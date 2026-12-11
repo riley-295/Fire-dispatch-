@@ -37,7 +37,10 @@ footer{text-align:center;color:#8294a2;font-size:11px;padding:0 14px 24px}
 <main>
 <section class="panel">
  <div class="row"><div><div class="label">Radio status</div><div class="status" style="margin-top:7px"><span class="dot"></span><span id="status">STANDBY</span></div></div><div class="clock" id="clock">00:00:00</div></div>
- <div class="row" style="margin-top:16px"><label class="label" for="unit">Your unit</label><select id="unit"><option>Engine 1</option><option>Engine 2</option><option>Rescue 1</option><option>Ladder 1</option><option>Command 1</option></select></div>
+ <div style="margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+  <div><label class="label" for="unit">Your first unit</label><select id="unit" style="width:100%;margin-top:7px"><option>Engine 1</option><option>Engine 2</option><option>Rescue 1</option><option>Ladder 1</option><option>Command 1</option></select></div>
+  <div><label class="label" for="unit2">Your second unit</label><select id="unit2" style="width:100%;margin-top:7px"><option value="">None</option><option>Engine 1</option><option>Engine 2</option><option>Rescue 1</option><option>Ladder 1</option><option>Command 1</option></select></div>
+ </div><p class="hint">Choose the two units you are operating. The second unit is optional.</p>
 </section>
 <section class="panel"><div class="row"><div class="label">Radio traffic</div><button id="clear" style="padding:7px 10px;font-size:11px">CLEAR LOG</button></div><div id="log" aria-live="polite"></div></section>
 <section class="panel">
@@ -70,27 +73,28 @@ const calls=[
 'Engine 1. Respond to 6 Orchard Lane for a reported odor of natural gas inside the residence. Occupants are evacuating. Utility company notified.'
 ];
 function stamp(){return new Date().toLocaleTimeString([], {hour12:false})}
+function activeUnits(){const a=$('unit').value,b=$('unit2').value;return b&&b!==a?a+' and '+b:a}
 function add(who,msg,type=''){const d=document.createElement('div');d.className='msg '+type;const n=document.createElement('div');n.className='who';n.textContent=stamp()+'  /  '+who;const t=document.createElement('div');t.textContent=msg;d.append(n,t);log.append(d);log.scrollTop=log.scrollHeight}
 function speak(text){if(!audioOn||!('speechSynthesis'in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=Number($('rate').value);u.pitch=.82;u.volume=1;speechSynthesis.speak(u)}
 function dispatch(text){lastDispatch=text;add('WEST WARWICK DISPATCH',text,'dispatch');speak(text)}
 function newCall(){const c=calls[Math.floor(Math.random()*calls.length)];dispatch(c)}
 function responseTo(text){const s=text.toLowerCase();let answer;
-if(/copy|10-4|received|en route|responding/.test(s))answer=$('unit').value+', copy. Advise on arrival.';
-else if(/on scene|arrived|arrival/.test(s))answer='Copy, '+$('unit').value+'. Dispatch shows you on scene. Advise your conditions.';
-else if(/need.*(engine|rescue|ladder)|request.*(engine|rescue|ladder)|additional/.test(s))answer='Copy, '+$('unit').value+'. Additional resources requested. Stand by for assignment.';
-else if(/fire|smoke|working/.test(s))answer='Copy, '+$('unit').value+'. Your report is acknowledged. Continue with your size-up and advise what resources you need.';
+if(/copy|10-4|received|en route|responding/.test(s))answer=activeUnits()+', copy. Advise on arrival.';
+else if(/on scene|arrived|arrival/.test(s))answer='Copy, '+activeUnits()+'. Dispatch shows you on scene. Advise your conditions.';
+else if(/need.*(engine|rescue|ladder)|request.*(engine|rescue|ladder)|additional/.test(s))answer='Copy, '+activeUnits()+'. Additional resources requested. Stand by for assignment.';
+else if(/fire|smoke|working/.test(s))answer='Copy, '+activeUnits()+'. Your report is acknowledged. Continue with your size-up and advise what resources you need.';
 else if(/transport|hospital/.test(s))answer='Copy. Advise when you are clear and available.';
-else if(/available|back in service|in service/.test(s))answer=$('unit').value+', copy. Returning you to service.';
-else answer='Copy, '+$('unit').value+'. Go ahead with your traffic.';
+else if(/available|back in service|in service/.test(s))answer=activeUnits()+', copy. Returning you to service.';
+else answer='Copy, '+activeUnits()+'. Go ahead with your traffic.';
 dispatch(answer)}
 function startPTT(){if(recording)return;recording=true;$('ptt').classList.add('transmitting');$('ptt').textContent='TRANSMITTING';$('status').textContent='TRANSMITTING';
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR){$('micHint').textContent='Speech recognition is not supported in this browser. Try Safari or Chrome with microphone permission.';return}
-try{recognition=new SR();recognition.lang='en-US';recognition.continuous=false;recognition.interimResults=false;recognition.onresult=e=>{const words=e.results[0][0].transcript;add($('unit').value,words,'you');$('micHint').textContent='Transmitted: '+words;responseTo(words)};recognition.onerror=e=>{$('micHint').textContent='Microphone: '+e.error+'. Check browser permission.'};recognition.onend=()=>{if(recording)finishPTT()};recognition.start()}catch(e){$('micHint').textContent='Could not start microphone. Check permission and try again.'}
+try{recognition=new SR();recognition.lang='en-US';recognition.continuous=false;recognition.interimResults=false;recognition.onresult=e=>{const words=e.results[0][0].transcript;add(activeUnits(),words,'you');$('micHint').textContent='Transmitted: '+words;responseTo(words)};recognition.onerror=e=>{$('micHint').textContent='Microphone: '+e.error+'. Check browser permission.'};recognition.onend=()=>{if(recording)finishPTT()};recognition.start()}catch(e){$('micHint').textContent='Could not start microphone. Check permission and try again.'}
 }
 function finishPTT(){recording=false;$('ptt').classList.remove('transmitting');$('ptt').textContent='HOLD TO TALK';$('status').textContent='STANDBY';if(recognition){const r=recognition;recognition=null;try{r.stop()}catch(e){}}}
 $('ptt').addEventListener('pointerdown',e=>{e.preventDefault();startPTT()});['pointerup','pointerleave','pointercancel'].forEach(ev=>$('ptt').addEventListener(ev,finishPTT));
-$('next').onclick=newCall;$('repeat').onclick=()=>lastDispatch?dispatch(lastDispatch):add('SYSTEM','No dispatch traffic to repeat.','system');
+$('unit2').addEventListener('change',()=>{if($('unit2').value===$('unit').value){$('unit2').value='';$('micHint').textContent='Choose two different units.'}});$('unit').addEventListener('change',()=>{if($('unit2').value===$('unit').value){$('unit2').value='';$('micHint').textContent='Choose two different units.'}});\n$('next').onclick=newCall;$('repeat').onclick=()=>lastDispatch?dispatch(lastDispatch):add('SYSTEM','No dispatch traffic to repeat.','system');
 $('sound').onclick=()=>{audioOn=!audioOn;$('sound').textContent=audioOn?'MUTE AUDIO':'ENABLE AUDIO';if(audioOn)speak('West Warwick dispatch audio enabled.');};
 $('clear').onclick=()=>log.replaceChildren();$('rate').oninput=()=>$('rateValue').textContent=Number($('rate').value).toFixed(2)+'×';
 let secs=0;setInterval(()=>{secs++;$('clock').textContent=new Date(secs*1000).toISOString().slice(11,19)},1000);
